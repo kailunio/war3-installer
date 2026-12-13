@@ -1,0 +1,22 @@
+# Build output
+/war3-installer
+/war3-installer-*
+dist/
+
+# Bundled Wine (185 MB; build.sh downloads it)
+thirdparty/*.tar.xz
+thirdparty/*.part
+
+# Demo screenshots
+/screens/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Logs and editors
+*.log
+.DS_Store
+.idea/
+.vscode/

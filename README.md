@@ -1,4 +1,4 @@
-# 魔兽争霸 III ARM64 安装器
+# 魔兽争霸 III 安装器
 
 支持 **Apple Silicon macOS** 和 **ARM64 Debian 系 Linux（含使用 APT 的 UOS）**。
 先自行解压经典版《冰封王座》，再在安装器里选择游戏目录中的 `War3.exe`。
@@ -27,21 +27,34 @@ Linux 上放进应用菜单和桌面。
 | 显示 | 游戏内部 `-window`，由 Win32 无边框助手去掉标题栏并铺满屏幕 | 1920×1080 全屏 |
 | 日志 | `~/Library/Logs/Warcraft III Installer/` | `~/.local/state/war3-arm64/` |
 
-## 开发
+## 打安装包
 
-- `main.go`、`view.go`、`theme.go`、`state.go`、`runner.go`：Go 图形界面（[Go-Gui](https://github.com/go-gui-org/go-gui)，不需要 cgo）。
-- `installer/`：Python 安装逻辑，只用 Python 3.6+ 标准库，可单独运行：
-  `python3 installer/install.py "/游戏目录/War3.exe"`。
-
-```sh
-go build -o war3-installer . && WAR3_INSTALLER_DIR=$PWD ./war3-installer   # 本地运行
-./build.sh                                                                # 生成 dist/ 下的两个 ZIP
-```
-
-界面截图（不实际安装）：
+需要在 macOS 上打包（Apple Silicon 或 Intel 都可以），因为要用系统自带的 `sips`、`iconutil`、
+`ditto` 和 `codesign` 生成 Mac 应用。另外需要 Go（版本见 `go.mod`）、`curl`、`rsync` 和 `zip`。
+Linux 版是在 Mac 上交叉编译的，不需要 Linux 机器。
 
 ```sh
-WAR3_INSTALLER_DIR=$PWD WAR3_UI_DEMO=prompt WAR3_UI_SCREENSHOT=/tmp/ui.png ./war3-installer
+git clone https://github.com/kailunio/war3-installer.git
+cd war3-installer
+./build.sh                  # 或 VERSION=2.1 ./build.sh 指定版本号，默认 2.0
 ```
 
-`WAR3_UI_DEMO` 可选 `idle`、`running`、`prompt`、`done`、`failed`。
+`build.sh` 会依次：
+
+1. 编译 Mac 版，把 `installer/` 和自带的 Wine 打进「魔兽争霸 III 安装器.app」，生成应用图标，
+   做本地签名（没有 Apple 公证）。
+2. 如果没有 `thirdparty/wine-stable-11.0_1-macos-x64.tar.xz`，先从
+   [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.0_1)
+   下载（约 185 MB），再核对它的 SHA-256 是否和 `installer/runtime.py` 里的
+   `BUNDLED_WINE_SHA256` 一致，不一致就停止打包。
+3. 交叉编译 Linux ARM64 版，旁边放上 `installer/`（不带 Mac 专用的补丁）。
+
+产物在 `dist/` 下，分享时直接发对应的 ZIP：
+
+| 文件 | 内容 | 大小 |
+|---|---|---|
+| `war3-installer-macos-arm64.zip` | 「魔兽争霸 III 安装器.app」和使用说明，内含 Wine | 约 186 MB |
+| `war3-installer-linux-arm64.zip` | `war3-installer`、`installer/` 和使用说明 | 约 8 MB |
+
+换用新版 Wine 时，替换 `build.sh` 里的下载地址和文件名，以及 `installer/runtime.py` 里的
+文件名和 `BUNDLED_WINE_SHA256`。
